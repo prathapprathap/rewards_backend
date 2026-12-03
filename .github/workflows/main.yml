@@ -1,0 +1,45 @@
+name: Deploy RupiReward Backend
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy to VPS
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Deploy to VPS
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            sudo -iu api-user bash -c '
+              set -e
+
+              export NVM_DIR="$HOME/.nvm"
+              source "$NVM_DIR/nvm.sh"
+
+              cd /home/api-user/htdocs/api.rupirewards.xyz
+
+              echo "Pulling latest code..."
+              git pull origin main
+
+              echo "Installing production dependencies..."
+              npm ci --omit=dev
+
+              echo "Reloading PM2 application..."
+              pm2 reload giftreward-api --update-env
+
+              echo "Deployment completed successfully"
+              pm2 list
+            '
