@@ -38,7 +38,7 @@ jobs:
               npm ci --omit=dev
 
               echo "Reloading PM2 application..."
-              pm2 reload giftreward-api --update-env
+              pm2 reload api-user --update-env
 
               echo "Deployment completed successfully"
               pm2 list
