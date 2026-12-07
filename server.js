@@ -215,6 +215,11 @@ app.get('/api/download', handleDownload);
 app.get('/api/download/file', sendApkFile); // direct binary, must precede :referralCode
 app.get('/api/download/:referralCode', handleDownload);
 
+app.use((req, res, next) => {
+  console.log(`${new Date().toISOString()} ${req.method} ${req.originalUrl}`);
+  next();
+});
+
 app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
 });
