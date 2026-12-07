@@ -1,4 +1,5 @@
-name: Deploy RupiReward Backend
+
+name: Deploy Rupi Rewards Backend
 
 on:
   push:
@@ -9,37 +10,43 @@ on:
 
 jobs:
   deploy:
-    name: Deploy to VPS
+    name: Deploy Backend to VPS
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout source code
-        uses: actions/checkout@v4
-
       - name: Deploy to VPS
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          script: |
-            sudo -iu api-user bash -c '
-              set -e
+          port: 22
+          command_timeout: 10m
 
+          script: |
+            set -e
+            echo "=================================="
+            echo " GIFTREWARD BACKEND DEPLOYMENT"
+            echo "=================================="
+            sudo -n -u api-user -H /bin/bash -c '
+              set -Eeuo pipefail
+              export HOME=/home/api-user
               export NVM_DIR="$HOME/.nvm"
               source "$NVM_DIR/nvm.sh"
-
               cd /home/api-user/htdocs/api.rupirewards.xyz
-
-              echo "Pulling latest code..."
-              git pull origin main
-
-              echo "Installing production dependencies..."
+              echo "STEP 1: Current deployed version"
+              git log -1 --oneline
+              echo "STEP 2: Pulling latest code"
+              git pull --ff-only origin main
+              echo "STEP 3: Installing production dependencies"
               npm ci --omit=dev
-
-              echo "Reloading PM2 application..."
-              pm2 reload api-user --update-env
-
-              echo "Deployment completed successfully"
-              pm2 list
+              echo "STEP 4: Restarting PM2 application"
+              pm2 restart rupi-api --update-env
+              echo "STEP 5: Checking PM2 status"
+              pm2 status
+              echo "STEP 6: Deployment completed"
+              git log -1 --oneline
+              echo "=================================="
+              echo " DEPLOYMENT SUCCESSFUL"
+              echo "=================================="
             '
